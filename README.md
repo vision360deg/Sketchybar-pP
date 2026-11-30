@@ -341,7 +341,14 @@ This configuration is based on and inspired by [Felix Kratz's dotfiles](https://
 
 ## License
 
-Sketchybar-pP is licensed under the GNU General Public License v3.0; see [LICENCE.md](LICENCE.md). It is based on Felix Kratz's dotfiles, which use the same licence.
+The configuration is licensed under the GNU General Public License v3.0 ([LICENCE.md](LICENCE.md)). It is based on Felix Kratz's dotfiles, which use the same licence, so its own terms allow commercial use.
+
+Two separate programs in this repository are licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0), which allows any noncommercial use, copying, and modification, but no commercial use:
+
+- `helpers/spaces_overlay/`, the spaces overlay app ([licence](helpers/spaces_overlay/LICENCE.md)).
+- `helpers/switch_desktop/`, the Switch to Desktop helper ([licence](helpers/switch_desktop/LICENCE.md)).
+
+Both are standalone programs: the configuration runs them or sends them messages but never loads their code, and neither contains code from Felix Kratz's dotfiles.
 
 ## Troubleshooting Manual
 
