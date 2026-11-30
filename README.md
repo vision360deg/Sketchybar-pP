@@ -9,8 +9,8 @@ A macOS [SketchyBar](https://github.com/FelixKratz/SketchyBar) configuration wri
 - Application icons on occupied spaces and only the space number on empty spaces.
 - Continuous trackpad scrolling with native pixel deltas and momentum.
 - Launchd Mach-service activation independent of the Homebrew SketchyBar service.
-- Application menus, active-application label, calendar, CPU graph, Wi-Fi details, volume controls, battery status, and media controls.
-- Popup controls for network details, audio devices, battery information, and media playback.
+- Application menus, active-application label, calendar, a system monitor that switches between CPU, memory, energy, disk, and network, Wi-Fi details, volume controls, battery status, and media controls.
+- Popup controls for the system monitor, network details, audio devices, battery information, and media playback. A click outside a popup closes it.
 - Automatic compilation of native helper binaries when the configuration loads.
 
 ## Requirements
@@ -21,13 +21,13 @@ A macOS [SketchyBar](https://github.com/FelixKratz/SketchyBar) configuration wri
 - [Homebrew](https://brew.sh/).
 - [SketchyBar](https://github.com/FelixKratz/SketchyBar).
 - [SbarLua](https://github.com/FelixKratz/SbarLua), installed under `~/.local/share/sketchybar_lua/`.
-- Xcode Command Line Tools for compiling the C helpers.
+- Xcode Command Line Tools for compiling the native C and Swift helpers.
 - SF Pro and SF Mono, as configured in `helpers/default_font.lua`.
 - [sketchybar-app-font](https://github.com/kvndrsslr/sketchybar-app-font) for application icons in spaces.
+- [yabai](https://github.com/koekeishiya/yabai), installed with Homebrew at `/opt/homebrew/bin/yabai`. The spaces overlay reads every display, space, and window from yabai and focuses spaces and windows through it; without yabai it has nothing to show. Destroying a space with a right-click and `rearrange_spaces` also need yabai's [scripting addition](https://github.com/koekeishiya/yabai/wiki/Disabling-System-Integrity-Protection), which requires System Integrity Protection to be partially disabled.
 
 ### Optional Integrations
 
-- [yabai](https://github.com/koekeishiya/yabai) supplies the carousel's window IDs and handles space/window focus, as well as space destruction from mouse clicks.
 - [nowplaying-cli](https://github.com/kirtan-shah/nowplaying-cli) for previous, play/pause, and next media actions.
 - [switchaudio-osx](https://github.com/deweller/switchaudio-osx) for listing and selecting output devices through `SwitchAudioSource`.
 
@@ -75,9 +75,11 @@ To use another installed font, edit `settings.lua`. A JetBrainsMono Nerd Font ex
 brew install nowplaying-cli switchaudio-osx
 ```
 
-Install and configure `yabai` separately if you want space focus and destroy actions.
+### 6. Install yabai and Its Configuration
 
-### 6. Install the yabai Configuration
+```sh
+brew install koekeishiya/formulae/yabai
+```
 
 The repository includes `yabai/config/yabairc` because the floating-window guard and the spaces overlay are driven by yabai signals. On another machine, copy it to yabai's standard configuration path:
 
@@ -86,10 +88,11 @@ mkdir -p ~/.config/yabai
 cp ~/.config/sketchybar/yabai/config/yabairc ~/.config/yabai/yabairc
 ```
 
-If `~/.config/yabai/yabairc` already exists, merge the `external_bar` setting, the floating-window signal block, and the `sketchybar_spaces_*` signal block instead of overwriting your existing rules. The spaces signals must live in `yabairc`: yabai forgets signals added at runtime whenever it restarts. Restart yabai after copying or merging the file:
+If `~/.config/yabai/yabairc` already exists, merge the `external_bar` setting, the floating-window signal block, and the `sketchybar_spaces_*` signal block instead of overwriting your existing rules. The spaces signals must live in `yabairc`: yabai forgets signals added at runtime whenever it restarts. Start yabai, or restart it after copying or merging the file:
 
 ```sh
-yabai --restart-service
+yabai --start-service    # first installation
+yabai --restart-service  # yabai already running
 ```
 
 ### 7. Build Native Helpers
@@ -127,13 +130,15 @@ The main user-facing options are in `settings.lua`:
 | `icons` | Selects the configured icon set, such as `sf-symbols` or Nerd Font icons. |
 | `font` | Selects the text and number font configuration. |
 
+`helpers/spaces_overlay/config.lua` has one more option, `rearrange_spaces` (off by default). Set it to `true` to reorder spaces by dragging their cards; this moves spaces through `yabai -m space --move`, so it needs yabai's scripting addition.
+
 The spaces overlay reads displays, spaces, and windows from yabai in one query whenever SketchyBar reports a space, display, or window change and whenever a `sketchybar_spaces_*` signal from `yabairc` fires. Only one query runs at a time; a failed or partial reply keeps the last state and retries every two seconds. The overlay appears on every display, with each display showing only its own spaces; the focused space selects its card on its own display. Windows that yabai holds no Accessibility reference for are left out: yabai cannot focus them, and some are helper windows that never get one. Item loading order is controlled by `items/init.lua`.
 
 ### Floating Windows and SketchyBar
 
 `yabai -m config external_bar all:30:0` reserves the bar area for BSP and stack layouts. Float spaces do not use that managed layout region, so this configuration also provides `helpers/float_window_guard.sh` and labelled yabai signals in `~/.config/yabai/yabairc`.
 
-The guard keeps ordinary floating windows below the 30-point SketchyBar inset (`28` height plus `2` y-offset). It reacts when windows are created, focused, moved, resized, or deminimized, and it rechecks windows after space or display changes. Native fullscreen windows are ignored.
+The guard keeps ordinary floating windows below a 33-point inset (`TOP_INSET` in `helpers/float_window_guard.sh`): the bar's 30 points (`28` height plus `2` y-offset) and a 3-point gap. It reacts when windows are created, focused, moved, resized, or deminimized, and it rechecks windows after space or display changes. Native fullscreen windows are ignored.
 
 After changing the helper or yabai configuration:
 
@@ -156,7 +161,7 @@ Run the helper manually against all known windows with:
 | Input | Action |
 | --- | --- |
 | Left-click a space | Switch to the space: focus its display, then its last focused window through `yabai`. A space without a window yabai can focus is switched with Mission Control's "Switch to Desktop N" shortcut, which must be enabled in System Settings (see [TROUBLESHOOTING.md](TROUBLESHOOTING.md)). |
-| Right-click a space | Destroy the space through `yabai`. |
+| Right-click a space | Destroy the space through `yabai`. This needs yabai's scripting addition (System Integrity Protection partially disabled); without it the click does nothing. |
 | Hover a space card for one second | Show a scrollable carousel of that space's windows. |
 | Click the selected space's card | Show its carousel right away; click again to close it. Hovering does not reopen a carousel closed this way until the pointer leaves the card. Clicking another space's card switches spaces without showing one. |
 | Click a carousel window | Focus its space and bring that window forward. |
@@ -173,7 +178,7 @@ The native overlay receives scrolling only inside its clipped placeholder. It pe
 
 - **Calendar:** Click to open the Calendar app.
 - **System Monitor:** Click the current CPU, Memory, Energy, Disk, or Network metric to open the switcher. Selecting a metric replaces the bar item and persists across reloads. Network uses blue inbound and red outbound packet-history lines instead of byte-rate numbers. Select **Open Activity Monitor** to open the app on the matching tab.
-- **Wi-Fi:** Click the icon or transfer indicators to toggle network details. Click a detail value to copy it to the clipboard.
+- **Wi-Fi:** Click the icon or transfer indicators to toggle network details. Click a detail value to copy it to the clipboard, or select **Open Network Settings** to open System Settings.
 - **Volume:** Click to open audio controls, scroll to change volume, or select an output device when `SwitchAudioSource` is installed.
 - **Battery:** Click to toggle remaining-time and charging details.
 - **Media:** Click the artwork to toggle playback controls. The transport buttons require `nowplaying-cli`.
@@ -224,10 +229,14 @@ make -C ~/.config/sketchybar/helpers/spaces_overlay uninstall-service
 | `icons.lua` | Defines symbols used throughout the bar. |
 | `items/` | Contains spaces, menus, front-app, calendar, media, and widget modules. |
 | `helpers/` | Contains Lua helpers, application-icon mappings, native source code, and build files. |
-| `helpers/event_providers/` | Contains native event providers for CPU, network, space-window, media, and horizontal-scroll events. |
+| `helpers/event_providers/` | Contains native event providers for CPU load, network traffic, horizontal scrolling, and global mouse clicks. |
 | `helpers/menus/` | Contains the native application-menu helper. |
 | `helpers/switch_desktop/` | Contains the native helper that presses Mission Control's "Switch to Desktop N" shortcut. |
 | `helpers/spaces_overlay/` | Contains the Swift/AppKit renderer, launchd Mach receiver, and service template. |
+| `helpers/hard_reload.sh` | Performs the hard reload behind the spaces indicator's "Reload" state. |
+| `helpers/float_window_guard.sh` | Keeps floating windows below the bar. |
+| `yabai/config/yabairc` | yabai configuration with the signals this bar depends on. |
+| `tests/` | Regression tests. `zsh tests/run_all.sh` runs all of them. |
 
 The item modules are loaded from `items/init.lua` in their intended bar order.
 
@@ -280,13 +289,13 @@ Grant Screen Recording permission at **System Settings â†’ Privacy & Security â†
 
 ### Wi-Fi Details Are Empty
 
-The Wi-Fi widget currently queries interface `en0`. Check the active hardware ports with:
+The Wi-Fi details popup queries interface `en0`. Check the active hardware ports with:
 
 ```sh
 networksetup -listallhardwareports
 ```
 
-If Wi-Fi uses another interface, update the `en0` provider selection in `items/widgets/wifi.lua`. The embedded Network metric shares that provider.
+If Wi-Fi uses another interface, replace `en0` in the `ipconfig` commands in `items/widgets/wifi.lua`. The Network metric adds up traffic on all non-loopback interfaces, so it needs no change.
 
 ### Icons or Text Are Missing
 
