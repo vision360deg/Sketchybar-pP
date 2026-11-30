@@ -285,7 +285,7 @@ Check that yabai still has the spaces signals. They are registered by yabairc, s
 yabai -m signal --list | jq -r '.[].label' | grep sketchybar_spaces
 ~~~
 
-Seventeen labels should be listed. If they are missing, merge the `sketchybar_spaces_*` block from `yabai/config/yabairc` into `~/.config/yabai/yabairc` and restart yabai.
+Seventeen labels should be listed. If they are missing, check that `~/.config/yabai/yabairc` is a link to the repository's `yabai/config/yabairc` (`ls -l ~/.config/yabai/yabairc`), then restart yabai.
 
 Then check the SketchyBar log:
 

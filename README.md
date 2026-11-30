@@ -81,14 +81,14 @@ brew install nowplaying-cli switchaudio-osx
 brew install koekeishiya/formulae/yabai
 ```
 
-The repository includes `yabai/config/yabairc` because the floating-window guard and the spaces overlay are driven by yabai signals. On another machine, copy it to yabai's standard configuration path:
+The repository includes `yabai/config/yabairc` because the floating-window guard and the spaces overlay are driven by yabai signals. This copy is the master: link yabai's standard configuration path to it, so yabai always runs the repository's version:
 
 ```sh
 mkdir -p ~/.config/yabai
-cp ~/.config/sketchybar/yabai/config/yabairc ~/.config/yabai/yabairc
+ln -s ~/.config/sketchybar/yabai/config/yabairc ~/.config/yabai/yabairc
 ```
 
-If `~/.config/yabai/yabairc` already exists, merge the `external_bar` setting, the floating-window signal block, and the `sketchybar_spaces_*` signal block instead of overwriting your existing rules. The spaces signals must live in `yabairc`: yabai forgets signals added at runtime whenever it restarts. Start yabai, or restart it after copying or merging the file:
+If `~/.config/yabai/yabairc` already exists, move your own rules into `yabai/config/yabairc` first, then replace the file with the link (`ln -sf`). Make later yabai changes in the repository copy, never in `~/.config/yabai/yabairc`. The spaces signals must live in `yabairc`: yabai forgets signals added at runtime whenever it restarts. Start yabai, or restart it after changing the file:
 
 ```sh
 yabai --start-service    # first installation
@@ -136,7 +136,7 @@ The spaces overlay reads displays, spaces, and windows from yabai in one query w
 
 ### Floating Windows and SketchyBar
 
-`yabai -m config external_bar all:30:0` reserves the bar area for BSP and stack layouts. Float spaces do not use that managed layout region, so this configuration also provides `helpers/float_window_guard.sh` and labelled yabai signals in `~/.config/yabai/yabairc`.
+`yabai -m config external_bar all:32:0` reserves the bar's 30 points plus a 2-point gap for BSP and stack layouts. Float spaces do not use that managed layout region, so this configuration also provides `helpers/float_window_guard.sh` and labelled yabai signals in `yabai/config/yabairc`.
 
 The guard keeps ordinary floating windows below a 33-point inset (`TOP_INSET` in `helpers/float_window_guard.sh`): the bar's 30 points (`28` height plus `2` y-offset) and a 3-point gap. It reacts when windows are created, focused, moved, resized, or deminimized, and it rechecks windows after space or display changes. Native fullscreen windows are ignored.
 
