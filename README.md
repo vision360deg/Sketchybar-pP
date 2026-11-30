@@ -1,4 +1,4 @@
-# SketchyBar Configuration
+# Sketchybar-pP
 
 A macOS [SketchyBar](https://github.com/FelixKratz/SketchyBar) configuration written primarily in Lua with [SbarLua](https://github.com/FelixKratz/SbarLua). Native C helpers provide system events, while a standalone Swift/AppKit overlay renders and continuously scrolls the spaces row.
 
@@ -18,13 +18,13 @@ A macOS [SketchyBar](https://github.com/FelixKratz/SketchyBar) configuration wri
 ### Required
 
 - macOS with **Displays have separate Spaces** enabled in System Settings.
-- [Homebrew](https://brew.sh/).
+- [Homebrew](https://brew.sh/) in `/opt/homebrew` (Apple silicon).
 - [SketchyBar](https://github.com/FelixKratz/SketchyBar).
+- [Lua](https://www.lua.org/), which runs `sketchybarrc`.
 - [SbarLua](https://github.com/FelixKratz/SbarLua), installed under `~/.local/share/sketchybar_lua/`.
 - Xcode Command Line Tools for compiling the native C and Swift helpers.
-- SF Pro and SF Mono, as configured in `helpers/default_font.lua`.
-- [sketchybar-app-font](https://github.com/kvndrsslr/sketchybar-app-font) for application icons in spaces.
-- [yabai](https://github.com/koekeishiya/yabai), installed with Homebrew at `/opt/homebrew/bin/yabai`. The spaces overlay reads every display, space, and window from yabai and focuses spaces and windows through it; without yabai it has nothing to show. Destroying a space with a right-click and `rearrange_spaces` also need yabai's [scripting addition](https://github.com/koekeishiya/yabai/wiki/Disabling-System-Integrity-Protection), which requires System Integrity Protection to be partially disabled.
+- SF Pro and SF Mono (Homebrew casks `font-sf-pro` and `font-sf-mono`), as configured in `helpers/default_font.lua`.
+- [yabai](https://github.com/asmvik/yabai), installed with Homebrew at `/opt/homebrew/bin/yabai`. The spaces overlay reads every display, space, and window from yabai and focuses spaces and windows through it; without yabai it has nothing to show. Destroying a space with a right-click and `rearrange_spaces` also need yabai's [scripting addition](https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection), which requires System Integrity Protection to be partially disabled.
 
 ### Optional Integrations
 
@@ -35,21 +35,48 @@ The rest of the bar still loads without these optional tools, but their related 
 
 ## Installation
 
-### 1. Place the Configuration
+### Quick Install
 
-Clone or copy this repository so that its root is located at:
+`install.sh` checks every dependency, installs what is missing with Homebrew, puts the configuration in `~/.config/sketchybar`, links yabai's configuration to it, builds the native helpers, and starts yabai, the spaces overlay, and SketchyBar:
 
-```text
-~/.config/sketchybar
+```sh
+git clone https://github.com/vision360deg/Sketchybar-pP.git ~/.config/sketchybar
+~/.config/sketchybar/install.sh
 ```
 
-SketchyBar should therefore find the entry point at `~/.config/sketchybar/sketchybarrc`.
+Without a clone, it clones the repository into `~/.config/sketchybar` itself:
+
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/vision360deg/Sketchybar-pP/main/install.sh)"
+```
+
+The script runs in bash and zsh, and running it again is safe: every step skips what is already set up. It asks before each choice that is yours:
+
+- Install the optional `nowplaying-cli` and `switchaudio-osx`.
+- Back up an existing `~/.config/sketchybar` or `~/.config/yabai/yabairc` before replacing it.
+- Turn on "Displays have separate Spaces", keep Spaces in a fixed order, and hide the macOS menu bar automatically, when these are off.
+- Turn on the Mission Control "Switch to Desktop N" shortcuts that clicking an empty space's card relies on.
+- Reorder spaces by dragging their cards (`rearrange_spaces`). This needs yabai's scripting addition, which only loads with System Integrity Protection partially disabled. The installer explains the trade-off and shows the steps; once SIP is partially disabled, running it again adds the Apple silicon boot argument and a sudoers entry for `yabai --load-sa`, then turns the option on.
+
+`--dry-run` prints what would change without changing anything; `--yes` takes the default answer to every question.
+
+To install by hand instead, follow the steps below.
+
+### 1. Place the Configuration
+
+Clone this repository so that its root is `~/.config/sketchybar`:
+
+```sh
+git clone https://github.com/vision360deg/Sketchybar-pP.git ~/.config/sketchybar
+```
+
+SketchyBar then finds the entry point at `~/.config/sketchybar/sketchybarrc`.
 
 ### 2. Install SketchyBar and Build Tools
 
 ```sh
 brew tap FelixKratz/formulae
-brew install sketchybar
+brew install sketchybar lua
 xcode-select --install
 ```
 
@@ -65,7 +92,11 @@ This configuration extends Lua's module path to load `~/.local/share/sketchybar_
 
 ### 4. Install Fonts
 
-Install [sketchybar-app-font](https://github.com/kvndrsslr/sketchybar-app-font) for application glyphs. The default text configuration also expects SF Pro and SF Mono.
+The default text configuration expects SF Pro and SF Mono:
+
+```sh
+brew install --cask font-sf-pro font-sf-mono
+```
 
 To use another installed font, edit `settings.lua`. A JetBrainsMono Nerd Font example is already included there.
 
@@ -78,7 +109,7 @@ brew install nowplaying-cli switchaudio-osx
 ### 6. Install yabai and Its Configuration
 
 ```sh
-brew install koekeishiya/formulae/yabai
+brew install asmvik/formulae/yabai
 ```
 
 The repository includes `yabai/config/yabairc` because the floating-window guard and the spaces overlay are driven by yabai signals. This copy is the master: link yabai's standard configuration path to it, so yabai always runs the repository's version:
@@ -130,7 +161,7 @@ The main user-facing options are in `settings.lua`:
 | `icons` | Selects the configured icon set, such as `sf-symbols` or Nerd Font icons. |
 | `font` | Selects the text and number font configuration. |
 
-`helpers/spaces_overlay/config.lua` has one more option, `rearrange_spaces` (off by default). Set it to `true` to reorder spaces by dragging their cards; this moves spaces through `yabai -m space --move`, so it needs yabai's scripting addition.
+`helpers/spaces_overlay/config.lua` has one more option, `rearrange_spaces` (off by default). Set it to `true` to reorder spaces by dragging their cards; this moves spaces through `yabai -m space --move`, so it needs yabai's scripting addition. `install.sh` sets the scripting addition up and turns the option on when you ask it to.
 
 The spaces overlay reads displays, spaces, and windows from yabai in one query whenever SketchyBar reports a space, display, or window change and whenever a `sketchybar_spaces_*` signal from `yabairc` fires. Only one query runs at a time; a failed or partial reply keeps the last state and retries every two seconds. The overlay appears on every display, with each display showing only its own spaces; the focused space selects its card on its own display. Windows that yabai holds no Accessibility reference for are left out: yabai cannot focus them, and some are helper windows that never get one. Item loading order is controlled by `items/init.lua`.
 
@@ -237,6 +268,7 @@ make -C ~/.config/sketchybar/helpers/spaces_overlay uninstall-service
 | `helpers/float_window_guard.sh` | Keeps floating windows below the bar. |
 | `yabai/config/yabairc` | yabai configuration with the signals this bar depends on. |
 | `tests/` | Regression tests. `zsh tests/run_all.sh` runs all of them. |
+| `install.sh` | Installs the dependencies and sets everything up (see Quick Install). |
 
 The item modules are loaded from `items/init.lua` in their intended bar order.
 
@@ -299,13 +331,17 @@ If Wi-Fi uses another interface, replace `en0` in the `ipconfig` commands in `it
 
 ### Icons or Text Are Missing
 
-- Confirm that SF Pro, SF Mono, and `sketchybar-app-font` are installed.
+- Confirm that SF Pro and SF Mono are installed.
 - Reload SketchyBar after installing fonts.
 - If using a Nerd Font, update both `icons` and `font` in `settings.lua`.
 
 ## Credits
 
 This configuration is based on and inspired by [Felix Kratz's dotfiles](https://github.com/FelixKratz/dotfiles), especially the Lua/SbarLua SketchyBar setup and native helper architecture. Thanks to Felix Kratz and the SketchyBar community for the original work and examples that made this configuration possible.
+
+## License
+
+Sketchybar-pP is licensed under the GNU General Public License v3.0; see [LICENCE.md](LICENCE.md). It is based on Felix Kratz's dotfiles, which use the same licence.
 
 ## Troubleshooting Manual
 

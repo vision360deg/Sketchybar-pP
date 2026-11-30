@@ -1,6 +1,19 @@
 # SketchyBar height (28) + y_offset (2) + a 2-point gap
 yabai -m config external_bar all:32:0
 
+# yabai's scripting addition lets the spaces overlay destroy spaces (right-click)
+# and reorder them by dragging (rearrange_spaces). It only loads with System
+# Integrity Protection partially disabled and a passwordless sudoers entry for
+# `yabai --load-sa`; install.sh sets both up on request. Otherwise sudo -n fails
+# quietly and this block does nothing.
+yabai -m signal --remove sketchybar_load_scripting_addition 2>/dev/null || true
+if sudo -n /opt/homebrew/bin/yabai --load-sa 2>/dev/null; then
+  yabai -m signal --add \
+    label=sketchybar_load_scripting_addition \
+    event=dock_did_restart \
+    action="sudo -n /opt/homebrew/bin/yabai --load-sa"
+fi
+
 FLOAT_WINDOW_GUARD="$HOME/.config/sketchybar/helpers/float_window_guard.sh"
 
 for signal_label in \
