@@ -1,5 +1,5 @@
-# SketchyBar height (28) + y_offset (2)
-yabai -m config external_bar all:30:0
+# SketchyBar height (28) + y_offset (2) + a 2-point gap
+yabai -m config external_bar all:32:0
 
 FLOAT_WINDOW_GUARD="$HOME/.config/sketchybar/helpers/float_window_guard.sh"
 

@@ -285,7 +285,7 @@ Check that yabai still has the spaces signals. They are registered by yabairc, s
 yabai -m signal --list | jq -r '.[].label' | grep sketchybar_spaces
 ~~~
 
-Seventeen labels should be listed. If they are missing, merge the `sketchybar_spaces_*` block from `yabai/config/yabairc` into `~/.config/yabai/yabairc` and restart yabai.
+Seventeen labels should be listed. If they are missing, check that `~/.config/yabai/yabairc` is a link to the repository's `yabai/config/yabairc` (`ls -l ~/.config/yabai/yabairc`), then restart yabai.
 
 Then check the SketchyBar log:
 
@@ -349,6 +349,12 @@ stat -f '%Sm %z %N' "$HOME/Library/Logs/SketchyBar/spaces-overlay.err.log"
 ~~~
 
 ## Verification commands
+
+Run every test (Lua, shell, Swift and C) from the repository root:
+
+~~~sh
+zsh tests/run_all.sh
+~~~
 
 Run the focused regression tests after changing the window-list filter or overlay model:
 
